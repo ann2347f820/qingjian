@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>青简自省</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    [v-cloak] { display: none !important; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+      background: #eaf3ec;
+      color: #1e3a2e;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #app {
+      max-width: 500px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(4px);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 20px rgba(60,100,70,0.05);
+    }
+    .nav-bar {
+      flex-shrink: 0;
+      background: #d4e6da;
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 8px 10px;
+      border-top: 1px solid #a7c0ad;
+      border-radius: 20px 20px 0 0;
+      z-index: 100;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #2c5a3a;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nav-item i { font-size: 18px; margin-bottom: 2px; }
+    .nav-item.active { background: #b1cfb8; color: #14381e; font-weight: 500; }
+    .page {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 10px;
+      display: none;
+    }
+    .page.active { display: block; }
+    h2 {
+      font-weight: 500; font-size: 1.5rem; margin-bottom: 14px;
+      color: #1e4a2c; border-left: 5px solid #6f9e7c; padding-left: 12px;
+    }
+    h3 { font-weight: 500; color: #22633f; margin: 12px 0 6px; font-size: 1.1rem; }
+    .card {
+      background: rgba(255,255,255,0.8); border-radius: 18px; padding: 14px 14px;
+      margin-bottom: 16px; box-shadow: 0 4px 10px rgba(120,150,120,0.06);
+      border: 1px solid #c1d9c4;
+    }
+    button {
+      background: #b8d2bd; border: none; border-radius: 30px; padding: 8px 14px;
+      font-size: 14px; color: #144d2a; font-weight: 500; border: 1px solid #8fb09a;
+      cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    button.primary { background: #5f8b6e; border-color: #3e6e4f; color: white; }
+    button.small { padding: 5px 12px; font-size: 12px; }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #b8d0bc;
+      border-radius: 16px; font-size: 14px; background: #f8fdf9; outline: none;
+    }
+    .task-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 0;
+      border-bottom: 1px dashed #b3cbaf;
+    }
+    .task-check { width: 20px; height: 20px; accent-color: #3f8d5c; }
+    .badge {
+      background: #cbe5d2; padding: 2px 8px; border-radius: 30px;
+      font-size: 12px; color: #15572e;
+    }
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; text-align: center;
+    }
+    .cal-day {
+      padding: 6px 0; border-radius: 20px; background: #e2efe4; cursor: pointer;
+      font-size: 14px; position: relative;
+    }
+    .cal-day.selected { background: #8fbb9a; color: #04381b; font-weight: 600; }
+    .cal-day.today { border: 2px solid #6aa07a; }
+    .category-dot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+      margin-left: 3px; vertical-align: middle;
+    }
+    .analysis-block {
+      background: #e1efe4; border-radius: 14px; padding: 12px; margin-top: 10px;
+      font-size: 14px;
+    }
+    .punishment-tag {
+      background: #f0dbdb; color: #a13d3d; border-radius: 30px; padding: 4px 12px;
+      font-size: 13px;
+    }
+    .flex-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-2 { margin-top: 12px; }
+    .mt-3 { margin-top: 16px; }
+    .text-muted { color: #3f6b4a; font-size: 13px; }
+    .color-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+    .color-option { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+    .color-option.selected { border-color: #1e3a2e; box-shadow: 0 0 0 2px #a1c9b1; }
+    .add-task-btn {
+      background: #5f8b6e; color: white; border: none; width: 36px; height: 36px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .schedule-category { margin-top: 8px; }
+    .schedule-activity { padding-left: 16px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div id="app" v-cloak>
+  <div class="nav-bar">
+    <div class="nav-item" :class="{ active: currentTab === 'calendar' }" @click="switchTab('calendar')">
+      <i class="fas fa-calendar-alt"></i><span>日历</span>
+    </div>
+    <div class="nav-item" :class="{ active: currentTab === 'diary' }" @click="switchTab('diary')">
+      <i class="fas fa-pen"></i><span>日记</span>
+    </div>
+    <div class="nav-item" :class="{ active: currentTab === 'history' }" @click="switchTab('history')">
+      <i class="fas fa-history"></i><span>分析</span>
+    </div>
+    <div class="nav-item" :class="{ active: currentTab === 'settings' }" @click="switchTab('settings')">
+      <i class="fas fa-sliders-h"></i><span>设置</span>
+    </div>
+  </div>
+
+  <!-- 日历页 -->
+  <div class="page" :class="{ active: currentTab === 'calendar' }">
+    <h2><i class="fas fa-leaf"></i> 日程·打卡</h2>
+    <div class="card">
+      <div class="flex-row" style="justify-content: space-between;">
+        <button @click="prevMonth"><i class="fas fa-chevron-left"></i></button>
+        <span style="font-weight:600;">{{ currentYear }}年 {{ currentMonth }}月</span>
+        <button @click="nextMonth"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="calendar-grid" style="margin-top:12px;">
+        <div v-for="d in ['一','二','三','四','五','六','日']" style="color:#306d40; font-size:13px;">{{d}}</div>
+        <div v-for="day in calendarDays" :key="day.dateStr" 
+             :class="['cal-day', { selected: selectedDate === day.dateStr, today: day.dateStr === todayStr }]"
+             @click="selectDate(day.dateStr)">
+          {{ day.day }}
+          <span v-if="dayCategories[day.dateStr]" :style="{ backgroundColor: getCategoryColor(dayCategories[day.dateStr]) }" class="category-dot"></span>
+        </div>
+      </div>
+      <div class="flex-row mt-2">
+        <select v-model="selectedCategory" style="flex:2; font-size:14px;">
+          <option value="">无分类</option>
+          <option v-for="cat in categoryList" :value="cat.name">{{ cat.name }}</option>
+        </select>
+        <button @click="setCategory" class="small">标记</button>
+        <button @click="openCategoryManager" class="small"><i class="fas fa-palette"></i></button>
+      </div>
+    </div>
+
+    <div v-if="selectedDate" class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">{{ selectedDate }} 
+          <span class="badge" v-if="dayCategories[selectedDate]">
+            <span :style="{ backgroundColor: getCategoryColor(dayCategories[selectedDate]), width:'10px', height:'10px', display:'inline-block', borderRadius:'50%', marginRight:'4px' }"></span>
+            {{ dayCategories[selectedDate] }}
+          </span>
+          <span v-else class="badge">未分类</span>
+        </h3>
+        <button class="add-task-btn" @click="openAddTaskDialog"><i class="fas fa-plus"></i></button>
+      </div>
+      <div><strong>🌤️ 上午</strong></div>
+      <div v-for="(t,idx) in currentTasks.morning" class="task-item">
+        <input type="checkbox" v-model="t.done" @change="saveTasks" class="task-check">
+        <span :style="{textDecoration: t.done?'line-through':'none', fontSize:'14px'}">{{ t.text }}</span>
+        <i class="fas fa-trash" style="margin-left:auto; opacity:0.6; font-size:14px;" @click="deleteTask('morning',idx)"></i>
+      </div>
+      <div style="margin-top:12px;"><strong>☀️ 下午</strong></div>
+      <div v-for="(t,idx) in currentTasks.afternoon" class="task-item">
+        <input type="checkbox" v-model="t.done" @change="saveTasks" class="task-check">
+        <span :style="{textDecoration: t.done?'line-through':'none', fontSize:'14px'}">{{ t.text }}</span>
+        <i class="fas fa-trash" style="margin-left:auto; opacity:0.6; font-size:14px;" @click="deleteTask('afternoon',idx)"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日记分析页 -->
+  <div class="page" :class="{ active: currentTab === 'diary' }">
+    <h2><i class="fas fa-feather"></i> 今日复盘</h2>
+    <div class="card">
+      <label>{{ todayStr }}</label>
+      <textarea v-model="diaryInput" placeholder="用日常语言输入今天的大概日常……" rows="5" style="margin:8px 0; font-size:14px;"></textarea>
+      <div class="flex-row">
+        <button @click="analyzeDiary()" :disabled="analyzing" class="primary">
+          <i class="fas fa-robot"></i> {{ analyzing ? '分析中...' : 'AI 分析' }}
+        </button>
+        <button @click="saveAnalysis" :disabled="!analysisResult">保存记录</button>
+      </div>
+      <div v-if="analysisResult" class="analysis-block">
+        <div><strong>📋 全天总结</strong> {{ analysisResult.summary }}</div>
+        <div style="margin-top:10px;"><strong>📌 今日日程</strong>
+          <!-- 结构化日程显示 -->
+          <template v-if="analysisResult.scheduleItems && analysisResult.scheduleItems.length">
+            <div v-for="(item, idx) in analysisResult.scheduleItems" :key="idx">
+              <div v-if="typeof item === 'object' && item.category" class="schedule-category">
+                <strong>{{ item.category }}</strong>
+                <ul>
+                  <li v-for="(act, actIdx) in item.activities" :key="actIdx" class="schedule-activity">{{ act }}</li>
+                </ul>
+              </div>
+              <div v-else class="schedule-activity">{{ item }}</div>
+            </div>
+          </template>
+          <p v-else class="text-muted">暂无日程</p>
+        </div>
+        <div style="margin-top:10px;"><strong>🔍 关键洞察</strong> {{ analysisResult.insights }}</div>
+        <div v-if="analysisResult.triggerPunishment !== undefined" style="margin-top:10px;">
+          <span :class="analysisResult.triggerPunishment ? 'punishment-tag' : 'badge'">
+            {{ analysisResult.triggerPunishment ? '⚠️ 触发惩戒' : '✅ 未触发' }}
+          </span>
+          <span class="text-muted">{{ analysisResult.punishmentReason }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史分析页 -->
+  <div class="page" :class="{ active: currentTab === 'history' }">
+    <h2><i class="fas fa-list-ul"></i> 分析历史</h2>
+    <div class="card" v-for="a in sortedAnalyses" :key="a.id">
+      <div style="display:flex; justify-content:space-between;">
+        <strong>{{ a.date }}</strong>
+        <span>
+          <i class="fas fa-edit" @click="editAnalysis(a)" style="margin-right:12px; cursor:pointer;"></i>
+          <i class="fas fa-trash" @click="deleteAnalysis(a.id)" style="cursor:pointer;"></i>
+        </span>
+      </div>
+      <p style="font-size:14px;">{{ a.result?.summary }}</p>
+      <div class="text-muted">{{ a.result?.insights?.substring(0,40) }}...</div>
+      <button class="small" @click="viewDetail = a">查看详情</button>
+    </div>
+    <div v-if="viewDetail" class="card analysis-block">
+      <h3>{{ viewDetail.date }} 详情</h3>
+      <div v-html="formatDetail(viewDetail)"></div>
+      <button @click="viewDetail=null">关闭</button>
+    </div>
+  </div>
+
+  <!-- 设置页 -->
+  <div class="page" :class="{ active: currentTab === 'settings' }">
+    <h2><i class="fas fa-cog"></i> 设置</h2>
+    <div class="card">
+      <label>DeepSeek API Key</label>
+      <input type="password" v-model="apiKeyInput" placeholder="sk-...">
+      <label class="mt-2">API Base URL</label>
+      <input v-model="apiBaseInput" placeholder="https://api.deepseek.com/v1/chat/completions">
+      <p class="text-muted" style="margin-top:4px;">默认 DeepSeek 地址</p>
+      <button @click="saveSettings" class="primary mt-2">保存配置</button>
+    </div>
+    <div class="card">
+      <h3>分类管理</h3>
+      <div v-for="cat in categoryList" :key="cat.name" style="display:flex; align-items:center; margin-bottom:8px;">
+        <span :style="{ backgroundColor: cat.color, width:'16px', height:'16px', borderRadius:'50%', marginRight:'8px' }"></span>
+        <span style="flex:1; font-size:14px;">{{ cat.name }}</span>
+        <i class="fas fa-edit" @click="editCategory(cat)" style="margin-right:12px; cursor:pointer;"></i>
+        <i class="fas fa-trash" @click="deleteCategory(cat.name)" style="cursor:pointer;"></i>
+      </div>
+      <button @click="addNewCategory" class="small"><i class="fas fa-plus"></i> 新建分类</button>
+    </div>
+    <div class="card">
+      <h3>数据管理</h3>
+      <div class="flex-row">
+        <label style="font-size:14px;">删除早于</label>
+        <input type="date" v-model="deleteBeforeDate" style="width:auto; flex:1;">
+        <button @click="deleteOldAnalyses" class="small">删除</button>
+      </div>
+      <p class="text-muted">分析记录将永久删除。</p>
+    </div>
+  </div>
+
+  <!-- 添加任务弹窗 -->
+  <div v-if="showAddTaskDialog" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; z-index:200;">
+    <div style="background:#f0f8f2; padding:20px; border-radius:24px; width:90%; max-width:400px;">
+      <h3>新建任务</h3>
+      <select v-model="newTaskPeriod" style="margin:12px 0;">
+        <option value="morning">上午</option>
+        <option value="afternoon">下午/晚上</option>
+      </select>
+      <input v-model="newTaskText" placeholder="任务内容" style="margin-bottom:12px;">
+      <div class="flex-row">
+        <button @click="confirmAddTask" class="primary">添加</button>
+        <button @click="showAddTaskDialog = false">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分类编辑弹窗 -->
+  <div v-if="showCategoryModal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; z-index:200;">
+    <div style="background:#f0f8f2; padding:20px; border-radius:24px; width:90%; max-width:400px;">
+      <h3>{{ editingCategory ? '编辑分类' : '新建分类' }}</h3>
+      <input v-model="categoryForm.name" placeholder="分类名称" style="margin:12px 0;">
+      <label>颜色</label>
+      <div class="color-picker">
+        <div v-for="c in presetColors" :key="c" :style="{ backgroundColor: c }" class="color-option" :class="{ selected: categoryForm.color === c }" @click="categoryForm.color = c"></div>
+      </div>
+      <div class="flex-row" style="margin-top:16px;">
+        <button @click="saveCategoryForm" class="primary">保存</button>
+        <button @click="showCategoryModal = false">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script>
+  const { createApp, ref, reactive, computed, onMounted, onUnmounted } = Vue;
+
+  const store = localforage.createInstance({ name: 'QingJianDB' });
+
+  const presetColors = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', '#1abc9c', '#3498db', '#9b59b6', '#fd79a8'];
+
+  const appState = reactive({
+    tasks: {},
+    dayCategories: {},
+    categories: [
+      { name: '学习日', color: '#3498db' },
+      { name: '创作日', color: '#9b59b6' },
+      { name: '休息日', color: '#2ecc71' },
+    ],
+    analyses: [],
+    apiKey: '',
+    apiBaseUrl: 'https://api.deepseek.com/v1/chat/completions',
+  });
+
+  async function loadState() {
+    const tasks = await store.getItem('tasks'); if(tasks) appState.tasks = tasks;
+    const cats = await store.getItem('dayCategories'); if(cats) appState.dayCategories = cats;
+    const categories = await store.getItem('categories'); if(categories) appState.categories = categories;
+    const analyses = await store.getItem('analyses'); if(analyses) appState.analyses = analyses;
+    const key = await store.getItem('apiKey'); if(key) appState.apiKey = key;
+    const url = await store.getItem('apiBaseUrl'); if(url) appState.apiBaseUrl = url;
+  }
+  async function saveTasks() { await store.setItem('tasks', appState.tasks); }
+  async function saveDayCategories() { await store.setItem('dayCategories', appState.dayCategories); }
+  async function saveCategoriesConfig() { await store.setItem('categories', appState.categories); }
+  async function saveAnalyses() { await store.setItem('analyses', appState.analyses); }
+  async function saveApiKey(k) { appState.apiKey = k; await store.setItem('apiKey', k); }
+  async function saveApiBase(u) { appState.apiBaseUrl = u; await store.setItem('apiBaseUrl', u); }
+
+  loadState();
+
+  function formatDate(d) {
+    const date = new Date(d);
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  }
+  function getTodayStr() { return formatDate(new Date()); }
+
+  function getDayTasks(dateStr) {
+    if(!appState.tasks[dateStr]) appState.tasks[dateStr] = { morning: [], afternoon: [] };
+    return appState.tasks[dateStr];
+  }
+
+  const app = createApp({
+    setup() {
+      const currentTab = ref('calendar');
+      const switchTab = (tab) => { currentTab.value = tab; };
+
+      const todayStr = ref(getTodayStr());
+      let interval = null;
+      onMounted(() => { interval = setInterval(() => { todayStr.value = getTodayStr(); }, 60000); });
+      onUnmounted(() => { if(interval) clearInterval(interval); });
+
+      const currentDate = ref(new Date());
+      const selectedDate = ref(todayStr.value);
+      const selectedCategory = ref('');
+      const categoryList = computed(() => appState.categories);
+      const dayCategories = appState.dayCategories;
+
+      function getCategoryColor(catName) {
+        const cat = appState.categories.find(c => c.name === catName);
+        return cat ? cat.color : '#6f9e7c';
+      }
+
+      const calendarDays = computed(() => {
+        const y = currentDate.value.getFullYear(), m = currentDate.value.getMonth();
+        const first = new Date(y, m, 1);
+        let start = new Date(first);
+        start.setDate(1 - (first.getDay() || 7) + 1);
+        const days = [];
+        for(let i=0; i<42; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          days.push({ dateStr: formatDate(d), day: d.getDate() });
+        }
+        return days;
+      });
+      const currentYear = computed(() => currentDate.value.getFullYear());
+      const currentMonth = computed(() => currentDate.value.getMonth()+1);
+      const prevMonth = () => currentDate.value = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth()-1,1);
+      const nextMonth = () => currentDate.value = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth()+1,1);
+      const selectDate = (d) => { selectedDate.value = d; };
+      const setCategory = () => {
+        if(selectedCategory.value) {
+          appState.dayCategories[selectedDate.value] = selectedCategory.value;
+        } else {
+          delete appState.dayCategories[selectedDate.value];
+        }
+        saveDayCategories();
+      };
+      const currentTasks = computed(() => getDayTasks(selectedDate.value));
+      
+      const showAddTaskDialog = ref(false);
+      const newTaskPeriod = ref('morning');
+      const newTaskText = ref('');
+      const openAddTaskDialog = () => {
+        newTaskPeriod.value = 'morning';
+        newTaskText.value = '';
+        showAddTaskDialog.value = true;
+      };
+      const confirmAddTask = () => {
+        if(!newTaskText.value.trim()) return;
+        getDayTasks(selectedDate.value)[newTaskPeriod.value].push({
+          id: Date.now()+Math.random(),
+          text: newTaskText.value.trim(),
+          done: false
+        });
+        saveTasks();
+        showAddTaskDialog.value = false;
+      };
+      
+      const deleteTask = (part, idx) => {
+        getDayTasks(selectedDate.value)[part].splice(idx,1);
+        saveTasks();
+      };
+
+      const showCategoryModal = ref(false);
+      const editingCategory = ref(null);
+      const categoryForm = reactive({ name: '', color: presetColors[0] });
+      const openCategoryManager = () => { switchTab('settings'); };
+      const addNewCategory = () => {
+        editingCategory.value = null;
+        categoryForm.name = '';
+        categoryForm.color = presetColors[0];
+        showCategoryModal.value = true;
+      };
+      const editCategory = (cat) => {
+        editingCategory.value = cat;
+        categoryForm.name = cat.name;
+        categoryForm.color = cat.color;
+        showCategoryModal.value = true;
+      };
+      const saveCategoryForm = () => {
+        if(!categoryForm.name.trim()) return;
+        if(editingCategory.value) {
+          const oldName = editingCategory.value.name;
+          const idx = appState.categories.findIndex(c => c.name === oldName);
+          if(idx !== -1) {
+            appState.categories[idx] = { name: categoryForm.name.trim(), color: categoryForm.color };
+            Object.keys(appState.dayCategories).forEach(d => {
+              if(appState.dayCategories[d] === oldName) appState.dayCategories[d] = categoryForm.name.trim();
+            });
+          }
+        } else {
+          if(appState.categories.find(c => c.name === categoryForm.name.trim())) { alert('分类已存在'); return; }
+          appState.categories.push({ name: categoryForm.name.trim(), color: categoryForm.color });
+        }
+        saveCategoriesConfig();
+        saveDayCategories();
+        showCategoryModal.value = false;
+      };
+      const deleteCategory = (catName) => {
+        if(!confirm(`删除分类“${catName}”？`)) return;
+        appState.categories = appState.categories.filter(c => c.name !== catName);
+        Object.keys(appState.dayCategories).forEach(d => {
+          if(appState.dayCategories[d] === catName) delete appState.dayCategories[d];
+        });
+        saveCategoriesConfig();
+        saveDayCategories();
+      };
+
+      // 日记分析 (增强解析和超时)
+      const diaryInput = ref('');
+      const analyzing = ref(false);
+      const analysisResult = ref(null);
+
+      function cleanJsonString(str) {
+        let cleaned = str.trim();
+        // 去除可能的 markdown 代码块标记
+        cleaned = cleaned.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+        return cleaned;
+      }
+
+      function normalizeScheduleItems(items) {
+        if (!Array.isArray(items)) return [];
+        // 如果第一项是对象且有 category 属性，保持原样
+        if (items.length > 0 && typeof items[0] === 'object' && items[0].category) {
+          return items;
+        }
+        // 如果是字符串数组，包装为统一结构
+        return items.map(item => {
+          if (typeof item === 'object' && item.category) return item;
+          return { category: "今日事项", activities: [String(item)] };
+        });
+      }
+
+      const analyzeDiary = async (customInput = null, updateRecord = null) => {
+        const inputText = customInput || diaryInput.value;
+        if(!appState.apiKey) { alert('请先在设置中填写 DeepSeek API Key'); return false; }
+        if(!inputText.trim()) { alert('请输入日记内容'); return false; }
+        analyzing.value = true;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 60000); // 60秒超时
+        try {
+          const pastAnalyses = appState.analyses.filter(a => a.date < todayStr.value).sort((a,b) => b.date.localeCompare(a.date)).slice(0,14);
+          const pastSummaries = pastAnalyses.map(a => `日期${a.date}: ${a.result?.summary||''}`).join('\n');
+          const historyCount = pastAnalyses.length;
+          const prompt = `你是生活复盘助手。根据今日输入生成JSON。
+要求：
+- 全天总结：一句话概括今日状态。
+- 今日日程：分类列出活动，每个类别含 category 和 activities 数组。例如：[{"category":"学习","activities":["上课","写作业"]},{"category":"娱乐","activities":["打游戏"]}]
+- 关键洞察：指出亮点或需改进之处，与过去习惯对比的变化。
+${historyCount >= 14 ? '- 惩戒判断：根据过去趋势定性决定是否触发。（true/false）' : '- 惩戒判断：强制设为false'}
+返回严格JSON，不要包含markdown代码块：
+{ "summary":"", "scheduleItems":[], "insights":"", "triggerPunishment":bool, "punishmentReason":"" }
+过去14天摘要：${pastSummaries || '无历史'}
+今日输入：${inputText}`;
+          const res = await fetch(appState.apiBaseUrl, {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${appState.apiKey}` },
+            body: JSON.stringify({ model:'deepseek-chat', messages:[{role:'user',content:prompt}], temperature:0.5 }),
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `请求失败 (${res.status})`);
+          }
+          const data = await res.json();
+          const content = data.choices[0].message.content;
+          const cleaned = cleanJsonString(content);
+          let result;
+          try {
+            result = JSON.parse(cleaned);
+          } catch (parseErr) {
+            // 尝试用正则提取
+            const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error('无法解析AI返回的JSON');
+            result = JSON.parse(jsonMatch[0]);
+          }
+          // 标准化日程数据
+          result.scheduleItems = normalizeScheduleItems(result.scheduleItems);
+          // 不足14天强制不触发
+          if(historyCount < 14) {
+            result.triggerPunishment = false;
+            result.punishmentReason = '历史分析不足14天，暂不触发惩戒机制';
+          }
+          if(updateRecord) {
+            updateRecord.result = result;
+            updateRecord.rawInput = inputText;
+            updateRecord.triggerPunishment = result.triggerPunishment;
+            saveAnalyses();
+          } else {
+            analysisResult.value = result;
+          }
+          return true;
+        } catch(e) {
+          if (e.name === 'AbortError') {
+            alert('分析请求超时，请稍后重试');
+          } else {
+            alert('分析失败: '+ e.message);
+          }
+          return false;
+        } finally {
+          clearTimeout(timeoutId);
+          analyzing.value = false;
+        }
+      };
+      
+      const saveAnalysis = () => {
+        if(!analysisResult.value) return;
+        appState.analyses.push({
+          id: Date.now()+'-'+Math.random(),
+          date: todayStr.value,
+          rawInput: diaryInput.value,
+          result: analysisResult.value,
+          createdAt: new Date().toISOString(),
+          triggerPunishment: analysisResult.value.triggerPunishment||false
+        });
+        saveAnalyses();
+        alert('分析已保存');
+        analysisResult.value = null;
+        diaryInput.value = '';
+      };
+
+      // 历史分析页
+      const viewDetail = ref(null);
+      const sortedAnalyses = computed(() => [...appState.analyses].sort((a,b) => b.date.localeCompare(a.date)));
+      const deleteAnalysis = (id) => {
+        appState.analyses = appState.analyses.filter(a => a.id !== id);
+        saveAnalyses();
+      };
+      const editAnalysis = async (record) => {
+        const newText = prompt('编辑原始日记输入', record.rawInput);
+        if(newText && newText !== record.rawInput) {
+          await analyzeDiary(newText, record);
+        }
+      };
+      const formatDetail = (a) => {
+        let scheduleHtml = '';
+        if (a.result.scheduleItems && Array.isArray(a.result.scheduleItems)) {
+          a.result.scheduleItems.forEach(item => {
+            if (typeof item === 'object' && item.category) {
+              scheduleHtml += `<strong>${item.category}</strong><ul>`;
+              item.activities?.forEach(act => { scheduleHtml += `<li>${act}</li>`; });
+              scheduleHtml += '</ul>';
+            } else {
+              scheduleHtml += `<li>${item}</li>`;
+            }
+          });
+        }
+        return `<strong>总结:</strong> ${a.result.summary}<br>
+                <strong>日程:</strong><br>${scheduleHtml || '无'}
+                <strong>洞察:</strong> ${a.result.insights}<br>
+                ${a.result.triggerPunishment?'⚠️触发惩戒':''}`;
+      };
+
+      // 设置页
+      const apiKeyInput = ref(appState.apiKey);
+      const apiBaseInput = ref(appState.apiBaseUrl);
+      const deleteBeforeDate = ref('');
+      const saveSettings = () => { saveApiKey(apiKeyInput.value); saveApiBase(apiBaseInput.value); alert('已保存'); };
+      const deleteOldAnalyses = () => {
+        if(!deleteBeforeDate.value) return;
+        appState.analyses = appState.analyses.filter(a => a.date >= deleteBeforeDate.value);
+        saveAnalyses();
+        alert('已删除');
+      };
+
+      return {
+        currentTab, switchTab,
+        todayStr,
+        currentYear, currentMonth, calendarDays, selectedDate, dayCategories, selectedCategory, categoryList,
+        getCategoryColor, prevMonth, nextMonth, selectDate, setCategory, currentTasks,
+        showAddTaskDialog, newTaskPeriod, newTaskText, openAddTaskDialog, confirmAddTask,
+        deleteTask, saveTasks,
+        showCategoryModal, editingCategory, categoryForm, presetColors,
+        openCategoryManager, addNewCategory, editCategory, saveCategoryForm, deleteCategory,
+        diaryInput, analyzing, analysisResult, analyzeDiary, saveAnalysis,
+        sortedAnalyses, viewDetail, deleteAnalysis, editAnalysis, formatDetail,
+        apiKeyInput, apiBaseInput, deleteBeforeDate, saveSettings, deleteOldAnalyses
+      };
+    }
+  });
+
+  app.mount('#app');
+</script>
+</body>
+</html>
